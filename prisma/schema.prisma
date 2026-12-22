@@ -1,0 +1,119 @@
+// Prisma schema (PostgreSQL)
+// Desenvolvimento: docker-compose.yml (porta 5433)
+// Aplique com: npm run db:push  (ou npm run db:migrate para versionar)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PedidoCategoria {
+  pedido
+  agradecimento
+  testemunho
+}
+
+enum PedidoStatus {
+  pending
+  em_oracao
+  answered
+  archived
+}
+
+enum PublicacaoTipo {
+  mensagem
+  estudo
+  artigo
+}
+
+enum PublicacaoStatus {
+  rascunho
+  publicado
+}
+
+model UsuarioAdmin {
+  id           Int       @id @default(autoincrement())
+  usuario      String    @unique @db.VarChar(50)
+  senha        String    @db.VarChar(255)
+  versaoSessao Int       @default(0) @map("versao_sessao")
+  dataCriacao  DateTime? @default(now()) @map("data_criacao")
+
+  @@map("usuarios_admin")
+}
+
+model Pedido {
+  id        Int             @id @default(autoincrement())
+  nome      String          @db.VarChar(255)
+  email     String?         @db.VarChar(255)
+  telefone  String?         @db.VarChar(20)
+  categoria PedidoCategoria
+  tema      String?         @db.VarChar(100)
+  oracao    String          @db.Text
+  status    PedidoStatus?   @default(pending)
+  lido      Boolean         @default(false)
+  lgpd      Boolean?        @default(true)
+  data      DateTime?       @default(now())
+
+  @@index([data])
+  @@index([categoria])
+  @@index([tema])
+  @@index([status])
+  @@index([lido])
+  @@map("pedidos")
+}
+
+model AuditLog {
+  id        Int       @id @default(autoincrement())
+  usuario   String?   @db.VarChar(50)
+  acao      String?   @db.VarChar(100)
+  detalhes  String?   @db.Text
+  ip        String?   @db.VarChar(45)
+  dataHora  DateTime? @default(now()) @map("data_hora")
+
+  @@index([usuario])
+  @@index([dataHora])
+  @@map("audit_logs")
+}
+
+model Publicacao {
+  id             Int              @id @default(autoincrement())
+  slug           String           @unique @db.VarChar(255)
+  tipo           PublicacaoTipo   @default(artigo)
+  titulo         String           @db.VarChar(255)
+  categoria      String?          @db.VarChar(100)
+  autor          String?          @db.VarChar(100)
+  resumo         String?          @db.Text
+  conteudo       String?          @db.Text
+  imagemCapa     String?          @map("imagem_capa") @db.VarChar(500)
+  videoUrl       String?          @map("video_url") @db.VarChar(500)
+  destaque       Boolean          @default(false)
+  status         PublicacaoStatus @default(rascunho)
+  visualizacoes  Int              @default(0)
+  dataPublicacao DateTime?        @default(now()) @map("data_publicacao")
+
+  @@index([slug])
+  @@index([status])
+  @@index([tipo])
+  @@index([destaque])
+  @@index([dataPublicacao])
+  @@map("publicacoes")
+}
+
+model Configuracao {
+  chave String  @id @db.VarChar(100)
+  valor String? @db.Text
+
+  @@map("configuracoes")
+}
+
+model RateLimit {
+  chave    String   @id @db.VarChar(191)
+  contagem Int      @default(0)
+  expiraEm DateTime @map("expira_em")
+
+  @@map("rate_limits")
+}

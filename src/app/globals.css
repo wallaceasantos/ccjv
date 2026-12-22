@@ -1,0 +1,392 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Jesus é a Vitória — direção "Luz que reúne"
+ *
+ * Tema único: tinta (#0B1A26), marfim (#F5F0E7) e latão (#C9A25E).
+ * O azul do rio (#2E6F8E) é o acento funcional (links, estados e foco).
+ * As variáveis HSL abaixo mantêm compatibilidade com os componentes legados.
+ */
+@layer base {
+  :root {
+    --ink: #0b1a26;
+    --ink-soft: #112a3a;
+    --ivory: #f5f0e7;
+    --sand: #e4d9c6;
+    --brass: #c9a25e;
+    --brass-light: #e3c58f;
+    --bronze: #7d5f2d;
+    --river: #2e6f8e;
+    --river-light: #a8c4d4;
+    --live: #e26d5c;
+
+    /* Tokens shadcn/ui */
+    --background: 39 41% 93%;
+    --foreground: 207 55% 10%;
+
+    --card: 40 53% 97%;
+    --card-foreground: 207 55% 10%;
+
+    --popover: 40 53% 97%;
+    --popover-foreground: 207 55% 10%;
+
+    --primary: 199 51% 37%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 38 36% 84%;
+    --secondary-foreground: 207 55% 10%;
+
+    --muted: 37 35% 87%;
+    --muted-foreground: 209 10% 40%;
+
+    --accent: 38 50% 58%;
+    --accent-foreground: 207 55% 10%;
+
+    --destructive: 5 54% 42%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 37 28% 82%;
+    --input: 36 25% 79%;
+    --ring: 199 51% 37%;
+    --radius: 0.5rem;
+
+    /* Aliases legados usados por páginas ainda em migração */
+    --heavenly-blue: 199 51% 37%;
+    --heavenly-blue-light: 202 34% 75%;
+    --golden-light: 39 60% 73%;
+    --golden-accent: 38 47% 33%;
+    --serenity: 38 36% 84%;
+    --divine-shadow: 207 55% 10%;
+
+    /* Movimento */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    min-height: 100svh;
+    font-family: var(--font-inter), system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--brass);
+    color: var(--ink);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-fraunces), Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a,
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button {
+    user-select: none;
+  }
+
+  :where(a, button, summary):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  img {
+    height: auto;
+    max-width: 100%;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    z-index: 100;
+    padding: 0.9rem 1.1rem;
+    border-radius: 999px;
+    background: var(--ivory);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  /* Feedback de pressão em botões e controles */
+  .btn-press {
+    transition:
+      background-color 200ms var(--ease-out),
+      color 200ms var(--ease-out),
+      border-color 200ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .btn-press:active {
+    transform: scale(0.97);
+  }
+
+  /* Entrada orquestrada do hero */
+  .hero-line {
+    display: block;
+    overflow: hidden;
+    margin-bottom: -0.08em;
+    padding-bottom: 0.08em;
+  }
+
+  .hero-line > span {
+    display: block;
+    animation: hero-line-in 900ms var(--ease-out) both;
+  }
+
+  .hero-line:nth-child(2) > span {
+    animation-delay: 90ms;
+  }
+
+  .hero-fade {
+    opacity: 0;
+    animation: hero-fade-in 700ms var(--ease-out) both;
+    animation-delay: var(--hero-delay, 0ms);
+  }
+
+  .hero-media img {
+    animation: hero-image-in 1600ms var(--ease-out) both;
+    filter: saturate(0.68) contrast(1.04) brightness(0.8) sepia(0.08);
+  }
+
+  .hero-overlay {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(11, 26, 38, 0.97) 0%,
+        rgba(11, 26, 38, 0.8) 36%,
+        rgba(11, 26, 38, 0.28) 72%,
+        rgba(11, 26, 38, 0.48) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(11, 26, 38, 0.65) 0%,
+        rgba(11, 26, 38, 0.02) 28%,
+        rgba(11, 26, 38, 0.2) 58%,
+        rgba(11, 26, 38, 0.86) 100%
+      );
+  }
+
+  /* Reveals de seção: uma vez, discretos, respeitando reduced-motion */
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 550ms var(--ease-out),
+      transform 550ms var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  [data-reveal][data-revealed="true"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hover-zoom-target {
+    transition: transform 300ms var(--ease-out);
+  }
+
+  /* Retrato secundário: reduz a variação de cor entre fotos de acervos diferentes */
+  .portrait-muted {
+    filter: saturate(0.7) contrast(1.03);
+  }
+
+  /* Capitular editorial para aberturas de capítulo */
+  .dropcap::first-letter {
+    float: left;
+    margin: 0.08em 0.15em 0 0;
+    color: var(--bronze);
+    font-family: var(--font-fraunces), Georgia, serif;
+    font-size: 4.5em;
+    line-height: 0.78;
+  }
+
+  .hover-arrow-target {
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .cookie-enter {
+    animation: cookie-in 280ms var(--ease-out) both;
+  }
+
+  /* Menu mobile (Radix Dialog) */
+  .menu-overlay[data-state="open"] {
+    animation: overlay-in 200ms var(--ease-out) both;
+  }
+
+  .menu-overlay[data-state="closed"] {
+    animation: overlay-out 160ms var(--ease-out) both;
+  }
+
+  .menu-panel[data-state="open"] {
+    animation: menu-in 260ms var(--ease-out) both;
+  }
+
+  .menu-panel[data-state="closed"] {
+    animation: menu-out 180ms var(--ease-out) both;
+  }
+}
+
+@keyframes hero-line-in {
+  from {
+    transform: translateY(112%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hero-image-in {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes cookie-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes menu-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-zoom:hover .hover-zoom-target {
+    transform: scale(1.03);
+  }
+
+  .hover-arrow:hover .hover-arrow-target {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-line > span,
+  .hero-fade,
+  .hero-media img,
+  .cookie-enter,
+  .menu-overlay,
+  .menu-panel {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .animate-in,
+  .animate-out {
+    animation-duration: 0.01ms !important;
+  }
+}

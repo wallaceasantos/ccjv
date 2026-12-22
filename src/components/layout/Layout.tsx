@@ -1,6 +1,8 @@
 import { ReactNode } from 'react';
+import Chrome from './Chrome';
 import Header from './Header';
 import Footer from './Footer';
+import CookieConsent from '@/components/CookieConsent';
 
 interface LayoutProps {
   children: ReactNode;
@@ -8,13 +10,13 @@ interface LayoutProps {
 
 const Layout = ({ children }: LayoutProps) => {
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header />
-      <main className="flex-1">
-        {children}
-      </main>
-      <Footer />
-    </div>
+    <Chrome
+      header={<Header />}
+      footer={<Footer />}
+      consent={<CookieConsent />}
+    >
+      {children}
+    </Chrome>
   );
 };
 

@@ -1,24 +1,66 @@
-# Logs
+# ============================================
+# VARIÁVEIS DE AMBIENTE
+# ============================================
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+
+# ============================================
+# LOGS
+# ============================================
 logs
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
 
+# ============================================
+# DEPENDÊNCIAS
+# ============================================
 node_modules
-dist
-dist-ssr
-*.local
+coverage
 
-# Editor directories and files
+# ============================================
+# EDITOR
+# ============================================
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
 *.suo
-*.ntvs*
-*.njsproj
-*.sln
 *.sw?
+
+# ============================================
+# ARQUIVOS TEMPORÁRIOS
+# ============================================
+*.tmp
+*.temp
+.cache
+*.tsbuildinfo
+
+# ============================================
+# FERRAMENTAS LOCAIS
+# ============================================
+.commandcode
+
+# ============================================
+# SISTEMA OPERACIONAL
+# ============================================
+Thumbs.db
+._*
+
+# ============================================
+# NEXT.JS / PWA (gerados no build)
+# ============================================
+.next
+out
+next-env.d.ts
+public/sw.js
+public/sw.js.map
+public/workbox-*.js
+public/workbox-*.js.map
+public/swe-worker-*.js
+public/fallback-*.js
