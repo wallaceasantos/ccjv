@@ -27,7 +27,7 @@ O deploy é configurado por `railway.json` e `.nvmrc`/`package.json` (Node 22):
 
 ```env
 NEXT_PUBLIC_API_URL=/api
-NEXT_PUBLIC_SITE_URL=https://seu-dominio.com.br
+NEXT_PUBLIC_SITE_URL=https://ccjv.up.railway.app
 NEXT_PUBLIC_YOUTUBE_CHANNEL=@igrejacomunidadecristajesu8991
 NEXT_PUBLIC_GA_MEASUREMENT_ID=G-7R1T8R16RM
 

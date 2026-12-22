@@ -20,7 +20,7 @@ const fraunces = Fraunces({
   style: ["normal", "italic"],
 });
 
-const siteUrl = config.siteUrl || "https://ccjv.com.br";
+const siteUrl = config.siteUrl;
 
 const ogImage = {
   url: "/images/og-default.jpg",

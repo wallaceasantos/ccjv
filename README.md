@@ -28,7 +28,7 @@ O **Jesus Vitória Connect** é a plataforma digital da Comunidade Cristã Jesus
 
 | Serviço | URL |
 |---------|-----|
-| **Site** | https://ccjv.com.br |
+| **Site** | https://ccjv.up.railway.app |
 | **Facebook** | https://www.facebook.com/ccjv.oficial/ |
 | **Instagram** | https://www.instagram.com/ccjv.oficial/ |
 | **YouTube** | https://www.youtube.com/@igrejacomunidadecristajesu8991 |
