@@ -9,11 +9,18 @@ Internet ──► [web: Next.js 15 + Prisma] ──► [postgres]
 
 Não há container PHP, proxy `/api`, CORS nem `SameSite=None`: tudo é same-origin.
 
+O deploy é configurado por `railway.json` e `.nvmrc`/`package.json` (Node 22):
+
+- **Build:** Nixpacks instala com `npm ci` (o `postinstall` roda `prisma generate`) e executa `npm run build`.
+- **Start:** `npm start` dispara o `prestart` (`prisma migrate deploy`) e sobe o `next start` na porta injetada pelo Railway.
+- **Healthcheck:** `GET /api/auth/session`.
+- **Restart:** automático em falha (até 5 tentativas).
+
 ## 1. Serviços
 
 | Serviço | Origem | Configuração |
 |---|---|---|
-| `web` | este repositório | Nixpacks (detecta Next.js). Build `npm ci && npm run build`, start `npm start` |
+| `web` | este repositório | Nixpacks (detecta Next.js). Usa `railway.json` |
 | `postgres` | plugin Railway | versão 17 recomendada |
 
 ## 2. Variáveis de ambiente (`web`)
@@ -30,13 +37,16 @@ DATABASE_URL=${{postgres.DATABASE_URL}}
 # Sessão do admin (openssl rand -hex 32)
 AUTH_SECRET=troque-este-valor
 
+# Quantidade de proxies confiáveis à frente da aplicação (Railway = 1)
+TRUSTED_PROXY_HOPS=1
+
 # E-mail — Railway bloqueia a porta 25; use 587 (ou 465 com secure)
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
 EMAIL_FROM=no-reply@ccjv.com.br
-EMAIL_RELATORIO=
+EMAIL_RELATORIO=contato@ccjv.com.br
 
 # Telegram (opcional; pode ser configurado pelo painel admin)
 TELEGRAM_BOT_TOKEN=
@@ -52,6 +62,8 @@ CRON_SECRET=
 ```
 
 > `NEXT_PUBLIC_*` é embutido em **build time**. Se mudar esses valores, faça redeploy.
+> `PORT` é fornecido automaticamente pelo Railway. O `AUTH_SECRET` deve ser forte e
+> diferente do valor de desenvolvimento (em produção a aplicação recusa chave ausente).
 
 ## 3. Banco de dados
 
@@ -66,8 +78,12 @@ railway run npm run db:deploy
 Crie o usuário admin:
 
 ```bash
-railway run env ADMIN_PASSWORD="SuaSenhaForte123" npm run db:seed
+railway run env ADMIN_USER="admin" ADMIN_PASSWORD="SuaSenhaForte123" npm run db:seed
 ```
+
+> Rode o seed apenas uma vez (ou quando quiser redefinir a senha pelo terminal).
+> Depois do primeiro login, a senha pode ser alterada em **Painel → Configurações →
+> Segurança** (`/admin/configuracoes`). A troca de senha encerra as outras sessões.
 
 ## 4. Cron de limpeza
 
@@ -79,6 +95,7 @@ Header: Authorization: Bearer $CRON_SECRET
 ```
 
 Retenção: 60 dias para pedidos/agradecimentos e 90 dias para testemunhos.
+Defina `CRON_SECRET` com um valor aleatório (ex.: `openssl rand -hex 32`).
 
 ## 5. Domínio e PWA
 
@@ -88,12 +105,16 @@ Retenção: 60 dias para pedidos/agradecimentos e 90 dias para testemunhos.
 
 ## 6. Checklist pós-deploy
 
+- [ ] Deploy concluiu com as migrations aplicadas nos logs (`prisma migrate deploy`)
 - [ ] `https://SEU_DOMINIO/` responde 200 com conteúdo no HTML (SSR)
+- [ ] Healthcheck `GET /api/auth/session` retorna 200
 - [ ] `/robots.txt` e `/sitemap.xml` respondem 200
 - [ ] `/login` autentica e o cookie `ccjv_session` aparece no navegador
 - [ ] `/admin/pedidos` lista os pedidos (Prisma conectado)
 - [ ] `POST /api/pedidos` cria pedido e dispara Telegram/e-mail
 - [ ] `/api/live` responde com `isLive`
+- [ ] `AUTH_SECRET` e `CRON_SECRET` definidos com valores fortes
+- [ ] `TRUSTED_PROXY_HOPS=1` configurado
 
 ## Desenvolvimento local
 
