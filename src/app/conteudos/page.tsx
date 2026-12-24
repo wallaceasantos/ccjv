@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import type { Prisma } from "@prisma/client";
 import { Search } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { serializarPublicacao } from "@/lib/publicacoes";
@@ -9,6 +8,13 @@ import type { Publicacao } from "@/services/publicacoes.service";
 import PageIntro from "@/components/layout/PageIntro";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import {
+  CAMPOS_CONTEUDO,
+  CONTEUDOS_POR_PAGINA,
+  hrefConteudos,
+  montarWhereConteudos,
+  normalizarFiltrosConteudos,
+} from "@/lib/conteudos";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +38,12 @@ const TIPO_LABEL: Record<string, string> = {
 };
 
 type Props = {
-  searchParams: Promise<{ tipo?: string; busca?: string }>;
+  searchParams: Promise<{
+    tipo?: string;
+    busca?: string;
+    categoria?: string;
+    pagina?: string;
+  }>;
 };
 
 function dataFormatada(iso: string) {
@@ -47,14 +58,6 @@ function dataFormatada(iso: string) {
     })
     .replace(/\./g, "")
     .replace(/\s+de\s+/gi, " ");
-}
-
-function hrefCom(params: { tipo?: string; busca?: string }) {
-  const sp = new URLSearchParams();
-  if (params.tipo && params.tipo !== "todos") sp.set("tipo", params.tipo);
-  if (params.busca) sp.set("busca", params.busca);
-  const qs = sp.toString();
-  return qs ? `/conteudos?${qs}` : "/conteudos";
 }
 
 function CapaFallback({
@@ -94,53 +97,65 @@ function CapaFallback({
 }
 
 export default async function Conteudos({ searchParams }: Props) {
-  const { tipo, busca } = await searchParams;
+  const { tipo, busca, categoria, pagina } = await searchParams;
+  const filtros = normalizarFiltrosConteudos({
+    tipo,
+    busca,
+    categoria,
+    pagina,
+  });
 
-  const tipoValido =
-    tipo === "mensagem" || tipo === "estudo" || tipo === "artigo"
-      ? tipo
-      : undefined;
-  const buscaLimpa = (busca ?? "").trim();
+  const tipoValido = filtros.tipo;
+  const buscaLimpa = filtros.busca;
+  const categoriaLimpa = filtros.categoria;
 
-  const where: Prisma.PublicacaoWhereInput = { status: "publicado" };
-  if (tipoValido) where.tipo = tipoValido;
-  if (buscaLimpa) {
-    where.OR = [
-      { titulo: { contains: buscaLimpa, mode: "insensitive" } },
-      { resumo: { contains: buscaLimpa, mode: "insensitive" } },
-    ];
-  }
+  const where = montarWhereConteudos(filtros);
 
   let itens: Publicacao[] = [];
+  let total = 0;
+  let totalPaginas = 1;
+  let paginaAtual = 1;
+  let categorias: string[] = [];
+  let erro = false;
 
   try {
-    const registros = await prisma.publicacao.findMany({
-      where,
-      select: {
-        id: true,
-        slug: true,
-        tipo: true,
-        titulo: true,
-        categoria: true,
-        autor: true,
-        resumo: true,
-        imagemCapa: true,
-        videoUrl: true,
-        destaque: true,
-        status: true,
-        visualizacoes: true,
-        dataPublicacao: true,
-      },
-      orderBy: [{ destaque: "desc" }, { dataPublicacao: "desc" }, { id: "desc" }],
-    });
+    total = await prisma.publicacao.count({ where });
+    totalPaginas = Math.max(1, Math.ceil(total / CONTEUDOS_POR_PAGINA));
+    paginaAtual = Math.min(filtros.pagina, totalPaginas);
+
+    const [registros, grupos] = await Promise.all([
+      prisma.publicacao.findMany({
+        where,
+        select: CAMPOS_CONTEUDO,
+        orderBy: [
+          { destaque: "desc" },
+          { dataPublicacao: "desc" },
+          { id: "desc" },
+        ],
+        skip: (paginaAtual - 1) * CONTEUDOS_POR_PAGINA,
+        take: CONTEUDOS_POR_PAGINA,
+      }),
+      prisma.publicacao.groupBy({
+        by: ["categoria"],
+        where: { status: "publicado", categoria: { not: null } },
+        _count: { _all: true },
+        orderBy: { categoria: "asc" },
+      }),
+    ]);
 
     itens = registros.map(serializarPublicacao);
+    categorias = grupos
+      .map((grupo) => (grupo.categoria ?? "").trim())
+      .filter(Boolean)
+      .slice(0, 12);
   } catch (error) {
     console.error("Erro ao carregar conteúdos:", error);
+    erro = true;
   }
 
-  const [primeiro, ...demais] = itens;
-  const temFiltro = Boolean(tipoValido || buscaLimpa);
+  const primeiro = paginaAtual === 1 ? itens[0] : undefined;
+  const demais = paginaAtual === 1 ? itens.slice(1) : itens;
+  const temFiltro = Boolean(tipoValido || buscaLimpa || categoriaLimpa);
 
   return (
     <>
@@ -175,7 +190,11 @@ export default async function Conteudos({ searchParams }: Props) {
                 return (
                   <Link
                     key={t.valor}
-                    href={hrefCom({ tipo: t.valor, busca: buscaLimpa })}
+                    href={hrefConteudos({
+                      tipo: t.valor,
+                      busca: buscaLimpa,
+                      categoria: categoriaLimpa,
+                    })}
                     aria-current={ativo ? "page" : undefined}
                     className={cn(
                       "border-b-2 pb-1 text-[10px] font-medium uppercase tracking-[0.18em] transition-colors",
@@ -198,6 +217,13 @@ export default async function Conteudos({ searchParams }: Props) {
             >
               {tipoValido && (
                 <input type="hidden" name="tipo" value={tipoValido} />
+              )}
+              {categoriaLimpa && (
+                <input
+                  type="hidden"
+                  name="categoria"
+                  value={categoriaLimpa}
+                />
               )}
               <label htmlFor="busca-conteudos" className="sr-only">
                 Buscar conteúdo
@@ -227,12 +253,84 @@ export default async function Conteudos({ searchParams }: Props) {
             </form>
           </div>
 
-          {itens.length > 0 ? (
+          {categorias.length > 0 && (
+            <nav
+              aria-label="Filtrar por categoria"
+              className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-ink/10 pb-5"
+            >
+              <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-bronze">
+                Categoria
+              </span>
+              <Link
+                href={hrefConteudos({ tipo: tipoValido, busca: buscaLimpa })}
+                aria-current={!categoriaLimpa ? "page" : undefined}
+                className={cn(
+                  "border-b-2 pb-0.5 text-[10px] uppercase tracking-[0.14em] transition-colors",
+                  !categoriaLimpa
+                    ? "border-ink text-ink"
+                    : "border-transparent text-ink/45 hover:text-ink",
+                )}
+              >
+                Todas
+              </Link>
+              {categorias.map((cat) => {
+                const ativa =
+                  categoriaLimpa.toLowerCase() === cat.toLowerCase();
+                return (
+                  <Link
+                    key={cat}
+                    href={hrefConteudos({
+                      tipo: tipoValido,
+                      busca: buscaLimpa,
+                      categoria: cat,
+                    })}
+                    aria-current={ativa ? "page" : undefined}
+                    className={cn(
+                      "border-b-2 pb-0.5 text-[10px] uppercase tracking-[0.14em] transition-colors",
+                      ativa
+                        ? "border-ink text-ink"
+                        : "border-transparent text-ink/45 hover:text-ink",
+                    )}
+                  >
+                    {cat}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
+
+          {erro ? (
+            <div className="py-20">
+              <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-bronze">
+                Erro ao carregar
+              </p>
+              <h2 className="mt-5 max-w-[16ch] font-display text-[clamp(2.4rem,4vw,3.8rem)] font-normal leading-[0.98] tracking-[-0.038em] text-ink">
+                Não foi possível carregar os conteúdos agora.
+              </h2>
+              <p className="mt-6 max-w-[48ch] text-[15.5px] leading-[1.75] text-muted-foreground">
+                Tente novamente em instantes.
+              </p>
+              <Link
+                href={hrefConteudos({
+                  tipo: tipoValido,
+                  busca: buscaLimpa,
+                  categoria: categoriaLimpa,
+                  pagina: paginaAtual,
+                })}
+                className="hover-arrow mt-8 inline-flex items-center gap-2 border-b border-ink/25 pb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink"
+              >
+                Tentar novamente
+                <span aria-hidden="true" className="hover-arrow-target">
+                  ↗
+                </span>
+              </Link>
+            </div>
+          ) : itens.length > 0 ? (
             <>
               <p className="mt-6 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                {itens.length}{" "}
-                {itens.length === 1 ? "conteúdo" : "conteúdos"}
+                {total} {total === 1 ? "conteúdo" : "conteúdos"}
                 {buscaLimpa ? ` · busca: “${buscaLimpa}”` : ""}
+                {categoriaLimpa ? ` · categoria: ${categoriaLimpa}` : ""}
               </p>
 
               {primeiro && (
@@ -445,6 +543,65 @@ export default async function Conteudos({ searchParams }: Props) {
                 </figure>
               )}
             </div>
+          )}
+
+          {!erro && totalPaginas > 1 && (
+            <nav
+              aria-label="Paginação de conteúdos"
+              className="mt-16 flex items-center justify-between gap-4 border-t border-ink/10 pt-8"
+            >
+              {paginaAtual > 1 ? (
+                <Link
+                  href={hrefConteudos({
+                    tipo: tipoValido,
+                    busca: buscaLimpa,
+                    categoria: categoriaLimpa,
+                    pagina: paginaAtual - 1,
+                  })}
+                  className="hover-arrow inline-flex items-center gap-2 border-b border-ink/25 pb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink"
+                >
+                  <span aria-hidden="true" className="hover-arrow-target">
+                    ←
+                  </span>
+                  Anterior
+                </Link>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex items-center gap-2 pb-1 text-[11px] uppercase tracking-[0.12em] text-ink/25"
+                >
+                  ← Anterior
+                </span>
+              )}
+
+              <span className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                Página {paginaAtual} de {totalPaginas}
+              </span>
+
+              {paginaAtual < totalPaginas ? (
+                <Link
+                  href={hrefConteudos({
+                    tipo: tipoValido,
+                    busca: buscaLimpa,
+                    categoria: categoriaLimpa,
+                    pagina: paginaAtual + 1,
+                  })}
+                  className="hover-arrow inline-flex items-center gap-2 border-b border-ink/25 pb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink"
+                >
+                  Próxima
+                  <span aria-hidden="true" className="hover-arrow-target">
+                    →
+                  </span>
+                </Link>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex items-center gap-2 pb-1 text-[11px] uppercase tracking-[0.12em] text-ink/25"
+                >
+                  Próxima →
+                </span>
+              )}
+            </nav>
           )}
         </div>
       </section>
