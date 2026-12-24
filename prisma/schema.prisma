@@ -35,6 +35,11 @@ enum PublicacaoStatus {
   publicado
 }
 
+enum AnexoTipo {
+  imagem
+  pdf
+}
+
 model UsuarioAdmin {
   id           Int       @id @default(autoincrement())
   usuario      String    @unique @db.VarChar(50)
@@ -94,6 +99,7 @@ model Publicacao {
   status         PublicacaoStatus @default(rascunho)
   visualizacoes  Int              @default(0)
   dataPublicacao DateTime?        @default(now()) @map("data_publicacao")
+  anexos         Anexo[]
 
   @@index([slug])
   @@index([status])
@@ -101,6 +107,23 @@ model Publicacao {
   @@index([destaque])
   @@index([dataPublicacao])
   @@map("publicacoes")
+}
+
+model Anexo {
+  id           Int        @id @default(autoincrement())
+  publicacaoId Int        @map("publicacao_id")
+  publicacao   Publicacao @relation(fields: [publicacaoId], references: [id], onDelete: Cascade)
+  tipo         AnexoTipo
+  nomeOriginal String     @map("nome_original") @db.VarChar(255)
+  publicId     String     @unique @map("public_id") @db.VarChar(500)
+  url          String     @db.VarChar(1000)
+  mime         String     @db.VarChar(100)
+  tamanho      Int
+  ordem        Int        @default(0)
+  criadoEm     DateTime   @default(now()) @map("criado_em")
+
+  @@index([publicacaoId])
+  @@map("anexos")
 }
 
 model Configuracao {

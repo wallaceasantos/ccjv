@@ -17,6 +17,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: "Conteúdo não encontrado" };
   }
 
+  const imagemCompartilhamento =
+    item.imagem_capa ||
+    item.anexos?.find((anexo) => anexo.tipo === "imagem")?.url ||
+    "";
+
   return {
     title: item.titulo,
     description: item.resumo || undefined,
@@ -25,7 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "article",
       title: item.titulo,
       description: item.resumo || undefined,
-      images: item.imagem_capa ? [item.imagem_capa] : undefined,
+      images: imagemCompartilhamento ? [imagemCompartilhamento] : undefined,
     },
   };
 }

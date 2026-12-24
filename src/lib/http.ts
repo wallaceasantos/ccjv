@@ -8,12 +8,14 @@
  */
 export async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const { headers, ...rest } = options;
+  const ehFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
 
   return fetch(url, {
     credentials: 'include',
     ...rest,
     headers: {
-      'Content-Type': 'application/json',
+      ...(ehFormData ? {} : { 'Content-Type': 'application/json' }),
       ...headers,
     },
   });

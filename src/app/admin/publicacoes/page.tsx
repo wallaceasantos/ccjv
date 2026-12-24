@@ -1,18 +1,36 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Pencil, Trash2, X, Loader2 } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Loader2,
+  Upload,
+  FileText,
+  Image as ImageIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   publicacoesService,
   Publicacao,
   PublicacaoTipo,
   PublicacaoStatus,
+  AnexoPublicacao,
 } from "@/services/publicacoes.service";
+import { anexosService } from "@/services/anexos.service";
+import {
+  ANEXO_ACCEPT,
+  ANEXO_IMAGEM_MAX_BYTES,
+  ANEXO_MAX_POR_PUBLICACAO,
+  ANEXO_PDF_MAX_BYTES,
+  formatarTamanho,
+} from "@/lib/anexos";
 
 interface FormState {
   titulo: string;
@@ -62,6 +80,9 @@ export default function AdminPublicacoes() {
   const [formAberto, setFormAberto] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
+  const [anexos, setAnexos] = useState<AnexoPublicacao[]>([]);
+  const [enviandoAnexo, setEnviandoAnexo] = useState(false);
+  const inputAnexoRef = useRef<HTMLInputElement>(null);
 
   const fetchLista = useCallback(async () => {
     setIsLoading(true);
@@ -94,6 +115,7 @@ export default function AdminPublicacoes() {
   const nova = () => {
     setForm(FORM_VAZIO);
     setEditandoId(null);
+    setAnexos([]);
     setFormAberto(true);
   };
 
@@ -113,6 +135,7 @@ export default function AdminPublicacoes() {
         status: pub.status,
       });
       setEditandoId(id);
+      setAnexos(pub.anexos ?? []);
       setFormAberto(true);
     } catch (error) {
       if (
@@ -124,6 +147,86 @@ export default function AdminPublicacoes() {
       } else {
         toast.error("Erro ao carregar publicação.");
       }
+    }
+  };
+
+  const tratarErroAnexo = (error: unknown) => {
+    if (
+      error instanceof Error &&
+      error.message.toLowerCase().includes("não autorizado")
+    ) {
+      router.push("/login");
+      toast.error("Sessão expirada. Faça login novamente.");
+      return;
+    }
+    toast.error(
+      error instanceof Error ? error.message : "Erro ao processar anexo.",
+    );
+  };
+
+  const enviarAnexos = async (arquivos: File[]) => {
+    if (arquivos.length === 0 || editandoId === null) return;
+
+    const disponiveis = ANEXO_MAX_POR_PUBLICACAO - anexos.length;
+    if (disponiveis <= 0) {
+      toast.error(
+        `Limite de ${ANEXO_MAX_POR_PUBLICACAO} anexos por publicação atingido.`,
+      );
+      return;
+    }
+
+    const lote = arquivos.slice(0, disponiveis);
+    setEnviandoAnexo(true);
+    let enviados = 0;
+
+    try {
+      for (const arquivo of lote) {
+        if (arquivo.size > ANEXO_PDF_MAX_BYTES) {
+          toast.error(`"${arquivo.name}" excede o limite de 20 MB.`);
+          continue;
+        }
+        if (
+          arquivo.type.startsWith("image/") &&
+          arquivo.size > ANEXO_IMAGEM_MAX_BYTES
+        ) {
+          toast.error(`"${arquivo.name}" excede o limite de 10 MB.`);
+          continue;
+        }
+
+        const anexo = await anexosService.enviar(editandoId, arquivo);
+        setAnexos((prev) => [...prev, anexo]);
+        enviados += 1;
+      }
+
+      if (arquivos.length > disponiveis) {
+        toast.info(
+          `Só é possível ter ${ANEXO_MAX_POR_PUBLICACAO} anexos por publicação; os excedentes não foram enviados.`,
+        );
+      }
+
+      if (enviados > 0) {
+        toast.success(
+          enviados === 1
+            ? "Anexo enviado com sucesso."
+            : `${enviados} anexos enviados com sucesso.`,
+        );
+      }
+    } catch (error) {
+      tratarErroAnexo(error);
+    } finally {
+      setEnviandoAnexo(false);
+    }
+  };
+
+  const removerAnexo = async (id: number) => {
+    if (!confirm("Remover este anexo?")) return;
+
+    try {
+      await anexosService.remover(id);
+      setAnexos((prev) => prev.filter((anexo) => anexo.id !== id));
+      toast.success("Anexo removido.");
+    } catch (error) {
+      tratarErroAnexo(error);
     }
   };
 
@@ -413,6 +516,117 @@ export default function AdminPublicacoes() {
             <Button onClick={salvar} disabled={salvando} variant="brass">
               {salvando ? "Salvando..." : "Salvar"}
             </Button>
+          </div>
+
+          <div className="mt-7 border-t border-ink/10 pt-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-bronze">
+                  Anexos
+                </p>
+                <h3 className="mt-2 font-display text-xl font-normal tracking-[-0.02em] text-ink">
+                  Imagens e PDFs
+                </h3>
+                <p className="mt-2 max-w-[56ch] text-xs leading-relaxed text-muted-foreground">
+                  Imagens JPG, PNG, WebP ou AVIF até 10 MB; PDFs até 20 MB. Até{" "}
+                  {ANEXO_MAX_POR_PUBLICACAO} anexos por publicação.
+                </p>
+              </div>
+
+              {editandoId !== null && (
+                <div className="shrink-0">
+                  <input
+                    ref={inputAnexoRef}
+                    id="pub-anexos"
+                    type="file"
+                    multiple
+                    accept={ANEXO_ACCEPT}
+                    className="sr-only"
+                    onChange={(e) => {
+                      const arquivos = e.target.files
+                        ? Array.from(e.target.files)
+                        : [];
+                      e.target.value = "";
+                      void enviarAnexos(arquivos);
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => inputAnexoRef.current?.click()}
+                    disabled={enviandoAnexo}
+                    className="h-10 gap-2 text-[10px] uppercase tracking-[0.12em]"
+                  >
+                    {enviandoAnexo ? (
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Upload className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {enviandoAnexo ? "Enviando..." : "Adicionar arquivos"}
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {editandoId === null ? (
+              <p className="mt-4 rounded-xl border border-dashed border-ink/15 bg-ivory/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+                Salve a publicação primeiro para adicionar imagens e PDFs.
+              </p>
+            ) : anexos.length > 0 ? (
+              <ul className="mt-4 space-y-2">
+                {anexos.map((anexo) => (
+                  <li
+                    key={anexo.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-ivory/60 px-4 py-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      {anexo.tipo === "imagem" ? (
+                        <ImageIcon
+                          className="h-4 w-4 shrink-0 text-bronze"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <FileText
+                          className="h-4 w-4 shrink-0 text-bronze"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <a
+                        href={anexo.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="truncate text-sm text-ink hover:underline"
+                      >
+                        {anexo.nome_original}
+                      </a>
+                      <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                        {formatarTamanho(anexo.tamanho)}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => removerAnexo(anexo.id)}
+                      aria-label={`Remover ${anexo.nome_original}`}
+                      title="Remover anexo"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                Nenhum anexo enviado ainda. Envie imagens para a galeria ou PDFs
+                para download.
+              </p>
+            )}
           </div>
         </section>
       )}

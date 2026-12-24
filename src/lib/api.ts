@@ -9,6 +9,7 @@ export const api = Object.freeze({
   // Endpoints da API (Route Handlers do Next)
   pedidos: `${config.apiUrl}/pedidos`,
   publicacoes: `${config.apiUrl}/publicacoes`,
+  anexos: `${config.apiUrl}/anexos`,
   login: `${config.apiUrl}/auth/login`,
   telegram: `${config.apiUrl}/relatorios/telegram`,
   relatorio: `${config.apiUrl}/relatorios/email`,

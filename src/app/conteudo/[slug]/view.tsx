@@ -1,8 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
+import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Publicacao, PublicacaoTipo } from "@/services/publicacoes.service";
 import { config } from "@/lib/config";
+import { formatarTamanho, urlImagemAnexo } from "@/lib/anexos";
 
 const TIPO_LABEL: Record<PublicacaoTipo, string> = {
   mensagem: "Mensagem",
@@ -35,10 +37,18 @@ export default function ConteudoDetalheView({ item }: { item: Publicacao }) {
     .map((p) => p.trim())
     .filter(Boolean);
 
+  const anexos = item.anexos ?? [];
+  const anexoImagens = anexos.filter((anexo) => anexo.tipo === "imagem");
+  const anexoPdfs = anexos.filter((anexo) => anexo.tipo === "pdf");
+  const imagemCapa = item.imagem_capa || anexoImagens[0]?.url || "";
+  const imagensGaleria = item.imagem_capa
+    ? anexoImagens
+    : anexoImagens.slice(1);
+
   const urlCompartilhar = `${config.siteUrl.replace(/\/$/, "")}/conteudo/${item.slug}`;
   const linkWhatsApp = `https://wa.me/?text=${encodeURIComponent(`${item.titulo} — ${urlCompartilhar}`)}`;
   const linkFacebook = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(urlCompartilhar)}`;
-  const temMidia = Boolean(item.imagem_capa || embed);
+  const temMidia = Boolean(imagemCapa || embed);
   const data = dataFormatada(item.data_publicacao);
 
   return (
@@ -93,14 +103,14 @@ export default function ConteudoDetalheView({ item }: { item: Publicacao }) {
         <div className="bg-ivory">
           {temMidia && (
             <div className="shell">
-              {item.imagem_capa ? (
+              {imagemCapa ? (
                 <div className="relative -mt-16 aspect-[16/9] overflow-hidden rounded-2xl bg-sand md:-mt-24">
                   <Image
-                    src={item.imagem_capa}
+                    src={urlImagemAnexo(imagemCapa, 1600)}
                     alt={item.titulo}
                     fill
                     priority
-                    unoptimized={/^https?:\/\//i.test(item.imagem_capa)}
+                    unoptimized={/^https?:\/\//i.test(imagemCapa)}
                     sizes="(min-width: 1024px) 1224px, 100vw"
                     className="object-cover object-center"
                   />
@@ -119,7 +129,7 @@ export default function ConteudoDetalheView({ item }: { item: Publicacao }) {
                 )
               )}
 
-              {item.imagem_capa && embed && (
+              {imagemCapa && embed && (
                 <div className="mx-auto mt-14 aspect-video max-w-4xl overflow-hidden rounded-2xl bg-black md:mt-20">
                   <iframe
                     src={embed}
@@ -164,6 +174,78 @@ export default function ConteudoDetalheView({ item }: { item: Publicacao }) {
                 <p className="mt-10 border-t border-ink/10 pt-8 text-sm text-muted-foreground">
                   Conteúdo em breve.
                 </p>
+              )}
+
+              {imagensGaleria.length > 0 && (
+                <section
+                  aria-labelledby="galeria-titulo"
+                  className="mt-14 border-t border-ink/10 pt-8"
+                >
+                  <p
+                    id="galeria-titulo"
+                    className="text-[10px] font-medium uppercase tracking-[0.2em] text-bronze"
+                  >
+                    Galeria
+                  </p>
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    {imagensGaleria.map((imagem, indice) => (
+                      <a
+                        key={imagem.id}
+                        href={imagem.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-sand"
+                        aria-label={`Abrir imagem ${indice + 1} de ${item.titulo}`}
+                      >
+                        <Image
+                          src={urlImagemAnexo(imagem.url, 1200)}
+                          alt={`${item.titulo} — imagem ${indice + 1}`}
+                          fill
+                          unoptimized
+                          sizes="(min-width: 640px) 50vw, 100vw"
+                          className="object-cover object-center transition-transform duration-500 hover:scale-105"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {anexoPdfs.length > 0 && (
+                <section
+                  aria-labelledby="materiais-titulo"
+                  className="mt-12 border-t border-ink/10 pt-8"
+                >
+                  <p
+                    id="materiais-titulo"
+                    className="text-[10px] font-medium uppercase tracking-[0.2em] text-bronze"
+                  >
+                    Materiais
+                  </p>
+                  <ul className="mt-5 space-y-3">
+                    {anexoPdfs.map((pdf) => (
+                      <li key={pdf.id}>
+                        <a
+                          href={pdf.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between gap-4 rounded-xl border border-ink/10 bg-card px-4 py-3 text-sm text-ink transition-colors hover:border-ink/30"
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <FileText
+                              className="h-4 w-4 shrink-0 text-bronze"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{pdf.nome_original}</span>
+                          </span>
+                          <span className="shrink-0 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                            {formatarTamanho(pdf.tamanho)} · PDF
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               )}
 
               <div className="mt-12 flex flex-col gap-6 border-t border-ink/10 pt-8 sm:flex-row sm:items-center sm:justify-between">

@@ -5,6 +5,9 @@
 
 import { api } from '@/lib/api';
 import { apiFetch } from '@/lib/http';
+import type { AnexoPublicacao } from '@/lib/anexos';
+
+export type { AnexoPublicacao } from '@/lib/anexos';
 
 export type PublicacaoTipo = 'mensagem' | 'estudo' | 'artigo';
 export type PublicacaoStatus = 'rascunho' | 'publicado';
@@ -24,6 +27,7 @@ export interface Publicacao {
   status: PublicacaoStatus;
   visualizacoes: number;
   data_publicacao: string;
+  anexos?: AnexoPublicacao[];
 }
 
 export interface PublicacaoDTO {

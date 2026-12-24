@@ -39,6 +39,7 @@
     "@radix-ui/react-tabs": "^1.1.12",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
+    "cloudinary": "^2.12.1",
     "clsx": "^2.1.1",
     "jose": "^6.2.15",
     "lucide-react": "^0.462.0",

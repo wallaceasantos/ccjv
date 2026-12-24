@@ -244,6 +244,8 @@ npm run db:deploy
 | `GET` | `/api/publicacoes` | público (`?slug=`, `?tipo=`, `?categoria=`, `?busca=`) |
 | `GET` | `/api/publicacoes?id=` | admin |
 | `POST`/`PUT`/`DELETE` | `/api/publicacoes` | admin |
+| `POST` | `/api/anexos` | admin (upload de imagem/PDF via Cloudinary) |
+| `DELETE` | `/api/anexos?id=` | admin (remove anexo e arquivo no Cloudinary) |
 | `GET`/`POST` | `/api/configuracoes` | admin |
 | `GET` | `/api/live` | público → `{ isLive, embedUrl }` |
 | `POST` | `/api/relatorios/email` | admin |

@@ -8,6 +8,7 @@ import { serializarPublicacao } from "@/lib/publicacoes";
 import { registrarAuditoria } from "@/lib/audit";
 import { limparUrl } from "@/lib/validacao";
 import { bloqueioCsrf } from "@/lib/csrf";
+import { removerDoCloudinary } from "@/lib/cloudinary";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +92,9 @@ export async function GET(request: Request) {
     if (slug) {
       const publicacao = await prisma.publicacao.findFirst({
         where: { slug, status: "publicado" },
+        include: {
+          anexos: { orderBy: [{ ordem: "asc" }, { id: "asc" }] },
+        },
       });
 
       if (!publicacao) {
@@ -133,6 +137,9 @@ export async function GET(request: Request) {
 
       const publicacao = await prisma.publicacao.findUnique({
         where: { id: numeroId },
+        include: {
+          anexos: { orderBy: [{ ordem: "asc" }, { id: "asc" }] },
+        },
       });
 
       if (!publicacao) {
@@ -416,7 +423,17 @@ export async function DELETE(request: Request) {
   }
 
   try {
+    const anexos = await prisma.anexo.findMany({
+      where: { publicacaoId: id },
+      select: { publicId: true, tipo: true },
+    });
+
     await prisma.publicacao.delete({ where: { id } });
+
+    await Promise.allSettled(
+      anexos.map((anexo) => removerDoCloudinary(anexo.publicId, anexo.tipo)),
+    );
+
     revalidateTag("publicacoes");
 
     await registrarAuditoria({

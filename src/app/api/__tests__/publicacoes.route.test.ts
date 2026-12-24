@@ -25,6 +25,10 @@ vi.mock("next/cache", () => ({
   revalidateTag: vi.fn(),
 }));
 
+vi.mock("@/lib/cloudinary", () => ({
+  removerDoCloudinary: vi.fn(async () => true),
+}));
+
 vi.mock("@/lib/db", () => ({
   prisma: {
     publicacao: {

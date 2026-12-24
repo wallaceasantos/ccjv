@@ -57,6 +57,11 @@ YOUTUBE_CHANNEL_ID=
 YOUTUBE_API_KEY=
 LIVE_MANUAL=false
 
+# Cloudinary — armazenamento de imagens e PDFs dos conteúdos
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+
 # Protege /api/cron/limpeza
 CRON_SECRET=
 ```
@@ -97,13 +102,27 @@ Header: Authorization: Bearer $CRON_SECRET
 Retenção: 60 dias para pedidos/agradecimentos e 90 dias para testemunhos.
 Defina `CRON_SECRET` com um valor aleatório (ex.: `openssl rand -hex 32`).
 
-## 5. Domínio e PWA
+## 5. Cloudinary (anexos dos conteúdos)
+
+As imagens da galeria e os PDFs das publicações são enviados pelo servidor admin
+para o Cloudinary (pasta `ccjv/publicacoes`) — nada é salvo no banco nem no Git.
+
+1. Crie uma conta em [cloudinary.com](https://cloudinary.com) e copie em Dashboard:
+   `Cloud Name`, `API Key` e `API Secret`.
+2. Defina no serviço `web` do Railway: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`
+   e `CLOUDINARY_API_SECRET` (também no `.env.local` em desenvolvimento).
+3. Em **Settings → Security**, habilite a entrega de PDFs/ZIPs (`Allow delivery of
+   PDF and ZIP files`) se for anexar PDFs.
+4. Faça redeploy. O upload fica disponível no formulário de publicação do painel
+   (`/admin/publicacoes` → editar uma publicação salva → Anexos).
+
+## 6. Domínio e PWA
 
 1. Aponte o domínio para o serviço `web`.
 2. Atualize `NEXT_PUBLIC_SITE_URL` e faça redeploy (sitemap/robots/metadados usam essa URL).
 3. `manifest` em `/manifest.webmanifest`; service worker em `/sw.js`.
 
-## 6. Checklist pós-deploy
+## 7. Checklist pós-deploy
 
 - [ ] Deploy concluiu com as migrations aplicadas nos logs (`prisma migrate deploy`)
 - [ ] `https://SEU_DOMINIO/` responde 200 com conteúdo no HTML (SSR)
@@ -115,6 +134,7 @@ Defina `CRON_SECRET` com um valor aleatório (ex.: `openssl rand -hex 32`).
 - [ ] `/api/live` responde com `isLive`
 - [ ] `AUTH_SECRET` e `CRON_SECRET` definidos com valores fortes
 - [ ] `TRUSTED_PROXY_HOPS=1` configurado
+- [ ] `CLOUDINARY_*` configurados e upload de imagem/PDF funcionando no admin
 
 ## Desenvolvimento local
 

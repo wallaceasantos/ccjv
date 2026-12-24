@@ -10,6 +10,9 @@ export const buscarPublicacaoPorSlug = unstable_cache(
   async (slug: string) => {
     const registro = await prisma.publicacao.findFirst({
       where: { slug, status: "publicado" },
+      include: {
+        anexos: { orderBy: [{ ordem: "asc" }, { id: "asc" }] },
+      },
     });
 
     return registro ? serializarPublicacao(registro) : null;
