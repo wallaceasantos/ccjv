@@ -13,5 +13,9 @@ declare global {
     VLibras?: {
       Widget: new (url: string) => unknown;
     };
+    VLibrasWidget?: {
+      path?: string;
+      open?: () => void;
+    };
   }
 }

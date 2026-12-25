@@ -17,10 +17,11 @@ export default function Vlibras() {
   const [ativo, setAtivo] = useState(false);
 
   const ativar = useCallback(() => {
-    if (ativo || carregando) return;
+    if (carregando) return;
 
     if (window.VLibras) {
       new window.VLibras.Widget(WIDGET_URL);
+      window.VLibrasWidget?.open?.();
       setAtivo(true);
       return;
     }
@@ -34,13 +35,16 @@ export default function Vlibras() {
     script.onload = () => {
       setCarregando(false);
       setAtivo(true);
-      if (window.VLibras) new window.VLibras.Widget(WIDGET_URL);
+      if (window.VLibras) {
+        new window.VLibras.Widget(WIDGET_URL);
+        window.VLibrasWidget?.open?.();
+      }
     };
 
     script.onerror = () => setCarregando(false);
 
     document.body.appendChild(script);
-  }, [ativo, carregando]);
+  }, [carregando]);
 
   if (pathname === "/login" || pathname.startsWith("/admin")) {
     return null;
