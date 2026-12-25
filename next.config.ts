@@ -17,6 +17,12 @@ const withPWA = withPWAInit({
     maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
     cleanupOutdatedCaches: true,
     navigateFallbackDenylist: [/^\/api\//, /^\/admin(?:\/|$)/],
+    exclude: [
+      /\/_next\/static\/.*(?<!\.p)\.woff2/,
+      /\.map$/,
+      /^manifest.*\.js$/,
+      /\/app\/admin\//,
+    ],
     // Limpa caches antigos (respostas de API e páginas do admin) na ativação.
     importScripts: ["/pwa-cleanup.js"],
     runtimeCaching: [
@@ -33,6 +39,13 @@ const withPWA = withPWAInit({
         urlPattern: ({ url, sameOrigin }) =>
           sameOrigin &&
           (url.pathname === "/admin" || url.pathname.startsWith("/admin/")),
+        handler: "NetworkOnly",
+        method: "GET",
+      },
+      {
+        urlPattern: ({ url, sameOrigin }) =>
+          sameOrigin &&
+          url.pathname.startsWith("/_next/static/chunks/app/admin/"),
         handler: "NetworkOnly",
         method: "GET",
       },
