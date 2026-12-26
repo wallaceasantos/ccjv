@@ -62,7 +62,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://cdn.jsdelivr.net https://vlibras.gov.br",
   `connect-src 'self' ${isDev ? "ws: wss:" : ""} https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://cdn.jsdelivr.net https://us.i.posthog.com https://us-assets.i.posthog.com https://vlibras.gov.br https://*.vlibras.gov.br https://*.gov.br`,
-  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://cdn.jsdelivr.net https://vlibras.gov.br https://*.vlibras.gov.br https://*.gov.br",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com https://maps.google.com https://www.google.com.br https://maps.google.com.br https://cdn.jsdelivr.net https://vlibras.gov.br https://*.vlibras.gov.br https://*.gov.br",
   "media-src 'self' https: blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",

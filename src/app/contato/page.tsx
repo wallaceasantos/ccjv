@@ -21,8 +21,7 @@ const HORARIOS = [
   { dia: "Sábado", titulo: "Campanha do Resgate", hora: "19h00" },
 ];
 
-const MAPA_EMBED =
-  "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3984.0066754815535!2d-59.99999999999999!3d-3.1!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zM8KwMDYnMDAuMCJTIDU5wrA1OScyNy4wIlc!5e0!3m2!1spt-BR!2sbr!4v1640000000000!5m2!1spt-BR!2sbr&q=Avenida+Tarum%C3%A3,+1670,+Pra%C3%A7a+14+de+Janeiro,+Manaus+-+AM";
+const MAPA_EMBED = `https://www.google.com/maps?q=${encodeURIComponent(ENDERECO)}&output=embed`;
 
 export default function Contato() {
   return (
