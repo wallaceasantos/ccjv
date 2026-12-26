@@ -25,7 +25,7 @@ export default async function LoginPage() {
       <aside className="relative hidden overflow-hidden bg-ink lg:block">
         <div className="absolute inset-0">
           <Image
-            src="/images/hero-worship.webp"
+            src="/images/img_hero.jpg"
             alt=""
             fill
             priority
