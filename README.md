@@ -307,7 +307,7 @@ Avenida Tarumã, 1670, Praça 14 de Janeiro, Manaus - AM
 
 ## 📄 Licença
 
-Copyright © 2026 Comunidade Cristã Jesus é a Vitória. Todos os direitos reservados.
+Copyright © 2027 Comunidade Cristã Jesus é a Vitória. Todos os direitos reservados.
 
 ---
 

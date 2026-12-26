@@ -90,7 +90,7 @@ export default async function LoginPage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-          <span>© {new Date().getFullYear()} CCJV</span>
+          <span>© {Math.max(2027, new Date().getFullYear())} CCJV</span>
           <Link
             href="/"
             className="hidden transition-colors hover:text-ink lg:inline"

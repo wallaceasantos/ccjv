@@ -10,7 +10,7 @@ const headingClass =
   "text-[10px] font-medium uppercase tracking-[0.2em] text-brass-light/80";
 
 export default function Footer() {
-  const ano = new Date().getFullYear();
+  const ano = Math.max(2027, new Date().getFullYear());
 
   return (
     <footer className="border-t border-ivory/10 bg-ink text-ivory">
